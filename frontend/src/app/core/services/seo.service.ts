@@ -62,9 +62,54 @@ export class SeoService {
       url: origin,
       potentialAction: {
         '@type': 'SearchAction',
-        target: `${origin}/?buscar={search_term_string}`,
+        target: `${origin}/catalogo?buscar={search_term_string}`,
         'query-input': 'required name=search_term_string',
       },
+    });
+  }
+
+  setHomeSeo(): void {
+    this.clearProductMeta();
+    this.removeJsonLd('seo-jsonld-product');
+
+    this.setPageTags({
+      title: this.defaultTitle,
+      description: this.defaultDescription,
+      keywords: this.defaultKeywords,
+      image: this.defaultImage,
+      url: this.getCurrentUrl(),
+      type: 'website',
+      robots: 'index,follow',
+    });
+  }
+
+  setCategoriesSeo(): void {
+    this.clearProductMeta();
+    this.removeJsonLd('seo-jsonld-product');
+
+    this.setPageTags({
+      title: this.buildTitle('Categorías de tecnología'),
+      description: 'Explora todas las categorías de tecnología y electrónica en ProTech: laptops, smartphones, audio, monitores y más.',
+      keywords: `${this.defaultKeywords}, categorias`,
+      image: this.defaultImage,
+      url: this.getCurrentUrl(),
+      type: 'website',
+      robots: 'index,follow',
+    });
+  }
+
+  setBrandsSeo(): void {
+    this.clearProductMeta();
+    this.removeJsonLd('seo-jsonld-product');
+
+    this.setPageTags({
+      title: this.buildTitle('Marcas oficiales'),
+      description: 'Descubre las marcas líderes de tecnología disponibles en ProTech con garantía oficial y envío rápido.',
+      keywords: `${this.defaultKeywords}, marcas`,
+      image: this.defaultImage,
+      url: this.getCurrentUrl(),
+      type: 'website',
+      robots: 'index,follow',
     });
   }
 

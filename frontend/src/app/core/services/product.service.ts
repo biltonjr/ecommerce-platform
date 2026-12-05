@@ -67,6 +67,7 @@ export interface Categoria {
   id: number;
   nombre: string;
   slug: string;
+  descripcion?: string | null;
 }
 
 export interface Marca {
@@ -134,10 +135,11 @@ export class ProductService {
     );
   }
 
-  getCategorias(): Observable<PaginatedResponse<Categoria>> {
+  getCategorias(pageSize = 100): Observable<PaginatedResponse<Categoria>> {
+    const params = new HttpParams().set('page', '1').set('page_size', String(pageSize));
     return this.http.get<PaginatedResponse<Categoria>>(
       `${this.baseUrl}/categorias`,
-      { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }
+      { params, context: new HttpContext().set(SKIP_ERROR_TOAST, true) }
     ).pipe(
       catchError((error) => {
         if (APP_CONFIG.isProduction) {
@@ -167,10 +169,11 @@ export class ProductService {
     );
   }
 
-  getMarcas(): Observable<PaginatedResponse<Marca>> {
+  getMarcas(pageSize = 100): Observable<PaginatedResponse<Marca>> {
+    const params = new HttpParams().set('page', '1').set('page_size', String(pageSize));
     return this.http.get<PaginatedResponse<Marca>>(
       `${this.baseUrl}/marcas`,
-      { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }
+      { params, context: new HttpContext().set(SKIP_ERROR_TOAST, true) }
     ).pipe(
       catchError((error) => {
         if (APP_CONFIG.isProduction) {
