@@ -12,7 +12,7 @@ from app.main import app
 @pytest_asyncio.fixture
 async def client() -> AsyncClient:
     """Cliente HTTP por test."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://localhost") as ac:
         yield ac
 
 
