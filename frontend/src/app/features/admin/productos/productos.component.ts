@@ -12,12 +12,16 @@ import { ToastService } from '../../../core/services/toast.service';
 import {
   Boxes,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Edit3,
   Eye,
+  Image as ImageIcon,
   Loader,
   LucideAngularModule,
   Plus,
   Search,
+  Star,
   Trash2,
   X,
 } from 'lucide-angular';
@@ -295,27 +299,105 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
             </label>
           </div>
 
-          <label class="space-y-1.5 text-sm block">
-            <span class="text-text-secondary">URL de Imagen (Opcional)</span>
-            <input
-              formControlName="imagen_url"
-              type="url"
-              placeholder="https://..."
-              class="w-full px-3 py-2 bg-bg-main border border-border-subtle rounded-sm focus:outline-none focus:border-accent-primary"
-              (input)="onImageUrlInput()"
-            />
-          </label>
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-accent-primary/40 text-accent-primary text-xs font-semibold uppercase tracking-[0.12em] hover:bg-accent-primary/10 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
-              [disabled]="!hasImageUrl()"
-              (click)="abrirPreviewModal()"
-            >
-              <lucide-icon [img]="Eye" [size]="12"></lucide-icon>
-              Ver imagen
-            </button>
-            <p class="text-xs text-text-secondary">Se mostrará en un modal y se ajustará automáticamente al tamaño de la vista.</p>
+          <!-- Imágenes del producto (hasta 4 enlaces) -->
+          <div class="space-y-3 rounded-sm border border-border-subtle bg-bg-main/40 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-sm font-semibold text-text-primary">Imágenes del producto</span>
+                <p class="text-xs text-text-secondary">Agrega hasta 4 enlaces de imagen. La ranura 1 será la imagen principal.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-pill text-xs font-semibold border border-border-subtle bg-bg-main text-text-secondary">
+                {{ filledImageCount() }} / {{ maxImagenes }}
+              </span>
+            </div>
+
+            <!-- Vista rápida de las 4 ranuras -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div
+                *ngFor="let slot of imagenSlots(); let i = index; trackBy: trackByIndex"
+                class="relative aspect-square rounded-sm border overflow-hidden flex items-center justify-center p-2 transition-all"
+                [ngClass]="slot.trim()
+                  ? (i === 0 ? 'border-accent-primary bg-bg-main cursor-pointer hover:border-accent-primary' : 'border-border-subtle bg-bg-main cursor-pointer hover:border-accent-primary/60')
+                  : 'border-dashed border-border-subtle bg-bg-main/40'"
+                (click)="slot.trim() && abrirPreviewModal(i)"
+              >
+                <span
+                  class="absolute top-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
+                  [ngClass]="i === 0 ? 'bg-accent-primary text-bg-main' : 'bg-bg-surface/90 text-text-secondary border border-border-subtle'"
+                >
+                  {{ i === 0 ? 'Principal' : '#' + (i + 1) }}
+                </span>
+
+                <ng-container *ngIf="slot.trim(); else emptySlot">
+                  <img
+                    [src]="slot.trim()"
+                    [alt]="'Vista previa ranura ' + (i + 1)"
+                    class="w-full h-full object-contain"
+                    (error)="onThumbError($event)"
+                  />
+                </ng-container>
+                <ng-template #emptySlot>
+                  <div class="flex flex-col items-center gap-1 text-text-secondary/50">
+                    <lucide-icon [img]="ImageIcon" [size]="18"></lucide-icon>
+                    <span class="text-[10px]">Vacía</span>
+                  </div>
+                </ng-template>
+              </div>
+            </div>
+
+            <!-- Enlaces por ranura -->
+            <div class="space-y-2">
+              <div
+                *ngFor="let slot of imagenSlots(); let i = index; trackBy: trackByIndex"
+                class="flex items-center gap-2"
+              >
+                <span
+                  class="w-20 shrink-0 text-[11px] font-semibold uppercase tracking-wider px-2 py-1.5 rounded-sm border text-center"
+                  [ngClass]="i === 0 ? 'border-accent-primary/50 bg-accent-primary/10 text-accent-primary' : 'border-border-subtle bg-bg-main text-text-secondary'"
+                >
+                  {{ i === 0 ? 'Principal' : 'Ranura ' + (i + 1) }}
+                </span>
+
+                <input
+                  type="url"
+                  [value]="slot"
+                  (input)="updateImagenSlot(i, $event)"
+                  [placeholder]="i === 0 ? 'https://... (enlace principal)' : 'https://... (enlace opcional)'"
+                  class="flex-1 min-w-0 px-3 py-2 bg-bg-main border border-border-subtle rounded-sm text-sm focus:outline-none focus:border-accent-primary"
+                />
+
+                <button
+                  type="button"
+                  class="p-2 rounded-sm border border-border-subtle text-text-secondary hover:text-accent-primary hover:border-accent-primary/50 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+                  [disabled]="!slot.trim()"
+                  (click)="abrirPreviewModal(i)"
+                  title="Ver imagen"
+                >
+                  <lucide-icon [img]="Eye" [size]="13"></lucide-icon>
+                </button>
+
+                <button
+                  *ngIf="i > 0"
+                  type="button"
+                  class="p-2 rounded-sm border border-border-subtle text-text-secondary hover:text-amber-300 hover:border-amber-400/50 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+                  [disabled]="!slot.trim()"
+                  (click)="hacerPrincipal(i)"
+                  title="Establecer como principal"
+                >
+                  <lucide-icon [img]="Star" [size]="13"></lucide-icon>
+                </button>
+
+                <button
+                  type="button"
+                  class="p-2 rounded-sm border border-border-subtle text-text-secondary hover:text-rose-400 hover:border-rose-500/40 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+                  [disabled]="!slot.trim()"
+                  (click)="limpiarImagenSlot(i)"
+                  title="Quitar enlace"
+                >
+                  <lucide-icon [img]="X" [size]="13"></lucide-icon>
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- Especificaciones Técnicas -->
@@ -402,7 +484,9 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
       >
         <div class="flex items-start justify-between gap-3">
           <div>
-            <p class="text-xs uppercase tracking-[0.22em] text-text-secondary">Previsualizacion</p>
+            <p class="text-xs uppercase tracking-[0.22em] text-text-secondary">
+              Previsualizacion · {{ previewImageIndex() === 0 ? 'Principal' : 'Ranura ' + (previewImageIndex() + 1) }}
+            </p>
             <h3 class="text-xl font-black mt-1">Imagen del producto</h3>
           </div>
           <button
@@ -414,13 +498,33 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
           </button>
         </div>
 
-        <div class="mt-4 h-[420px] w-full overflow-hidden rounded-sm border border-border-subtle bg-bg-main/70 flex items-center justify-center">
+        <div class="relative mt-4 h-[420px] w-full overflow-hidden rounded-sm border border-border-subtle bg-bg-main/70 flex items-center justify-center">
           <img
             [src]="getPreviewImageUrl()"
             alt="Previsualizacion de imagen del producto"
             class="h-full w-full object-contain"
             (error)="onPreviewImageError()"
           />
+
+          <button
+            *ngIf="filledImageCount() > 1"
+            type="button"
+            class="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-bg-surface/90 border border-border-subtle text-text-primary hover:border-accent-primary transition-colors cursor-pointer"
+            (click)="navegarPreview(-1)"
+            title="Imagen anterior"
+          >
+            <lucide-icon [img]="ChevronLeft" [size]="16"></lucide-icon>
+          </button>
+
+          <button
+            *ngIf="filledImageCount() > 1"
+            type="button"
+            class="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-bg-surface/90 border border-border-subtle text-text-primary hover:border-accent-primary transition-colors cursor-pointer"
+            (click)="navegarPreview(1)"
+            title="Siguiente imagen"
+          >
+            <lucide-icon [img]="ChevronRight" [size]="16"></lucide-icon>
+          </button>
         </div>
 
         <p *ngIf="imagePreviewError()" class="mt-2 text-xs text-amber-300">
@@ -469,6 +573,10 @@ export class AdminProductosComponent implements OnInit {
   readonly Boxes = Boxes;
   readonly Edit3 = Edit3;
   readonly Eye = Eye;
+  readonly ImageIcon = ImageIcon;
+  readonly Star = Star;
+  readonly ChevronLeft = ChevronLeft;
+  readonly ChevronRight = ChevronRight;
   readonly Trash2 = Trash2;
   readonly X = X;
   readonly Check = Check;
@@ -504,6 +612,9 @@ export class AdminProductosComponent implements OnInit {
   readonly categoriaFilter = signal<string>('');
   readonly marcaFilter = signal<string>('');
   readonly estadoFilter = signal<string>('');
+  readonly maxImagenes = 4;
+  readonly imagenSlots = signal<string[]>(['', '', '', '']);
+  readonly previewImageIndex = signal<number>(0);
   readonly imagePreviewError = signal(false);
   private readonly imagePreviewPlaceholder = 'https://placehold.co/600x400/1E293B/38BDF8?text=PREVIEW';
 
@@ -520,7 +631,6 @@ export class AdminProductosComponent implements OnInit {
     stock_minimo: [0, [Validators.required, Validators.min(0)]],
     categoria_id: [null as number | null],
     marca_id: [null as number | null],
-    imagen_url: [''],
     activo: [true],
   });
 
@@ -581,6 +691,8 @@ export class AdminProductosComponent implements OnInit {
     this.editingProductId.set(null);
     this.formError.set('');
     this.especificaciones.set([]);
+    this.imagenSlots.set(['', '', '', '']);
+    this.previewImageIndex.set(0);
     this.imagePreviewError.set(false);
     this.previewModalOpen.set(false);
     this.productForm.reset({
@@ -593,7 +705,6 @@ export class AdminProductosComponent implements OnInit {
       stock_minimo: 0,
       categoria_id: null,
       marca_id: null,
-      imagen_url: '',
       activo: true,
     });
     this.modalOpen.set(true);
@@ -626,6 +737,7 @@ export class AdminProductosComponent implements OnInit {
       next: (detail) => {
         this.imagePreviewError.set(false);
         this.previewModalOpen.set(false);
+        this.previewImageIndex.set(0);
         this.productForm.reset({
           sku: detail.sku,
           nombre: detail.nombre,
@@ -636,9 +748,16 @@ export class AdminProductosComponent implements OnInit {
           stock_minimo: detail.stock_minimo,
           categoria_id: detail.categoria_id ?? null,
           marca_id: detail.marca_id ?? null,
-          imagen_url: detail.imagen_url ?? '',
           activo: detail.activo,
         });
+        const urls =
+          detail.imagenes && detail.imagenes.length > 0
+            ? detail.imagenes.map((img) => img.url)
+            : detail.imagen_url
+              ? [detail.imagen_url]
+              : [];
+        const slots = Array.from({ length: this.maxImagenes }, (_, idx) => urls[idx] ?? '');
+        this.imagenSlots.set(slots);
         this.especificaciones.set(detail.especificaciones ? [...detail.especificaciones] : []);
         this.modalOpen.set(true);
       },
@@ -656,20 +775,66 @@ export class AdminProductosComponent implements OnInit {
     this.previewModalOpen.set(false);
     this.formError.set('');
     this.especificaciones.set([]);
+    this.imagenSlots.set(['', '', '', '']);
+    this.previewImageIndex.set(0);
     this.imagePreviewError.set(false);
   }
 
-  onImageUrlInput(): void {
-    this.imagePreviewError.set(false);
-    if (!this.hasImageUrl()) {
-      this.previewModalOpen.set(false);
+  updateImagenSlot(index: number, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.imagenSlots.update((slots) => {
+      const updated = [...slots];
+      updated[index] = value;
+      return updated;
+    });
+    if (this.previewImageIndex() === index) {
+      this.imagePreviewError.set(false);
+      if (!value.trim()) {
+        this.previewModalOpen.set(false);
+      }
     }
   }
 
-  abrirPreviewModal(): void {
-    if (!this.hasImageUrl()) {
+  limpiarImagenSlot(index: number): void {
+    this.imagenSlots.update((slots) => {
+      const updated = [...slots];
+      updated[index] = '';
+      return updated;
+    });
+    if (this.previewImageIndex() === index) {
+      this.previewModalOpen.set(false);
+      this.imagePreviewError.set(false);
+    }
+  }
+
+  hacerPrincipal(index: number): void {
+    if (index <= 0 || index >= this.maxImagenes) {
       return;
     }
+    this.imagenSlots.update((slots) => {
+      const targetUrl = slots[index]?.trim();
+      if (!targetUrl) {
+        return slots;
+      }
+      const updated = [...slots];
+      const previousPrimary = updated[0];
+      updated[0] = updated[index];
+      updated[index] = previousPrimary;
+      return updated;
+    });
+  }
+
+  filledImageCount(): number {
+    return this.imagenSlots().filter((url) => url.trim() !== '').length;
+  }
+
+  abrirPreviewModal(index: number): void {
+    const url = this.imagenSlots()[index]?.trim();
+    if (!url) {
+      return;
+    }
+    this.previewImageIndex.set(index);
+    this.imagePreviewError.set(false);
     this.previewModalOpen.set(true);
   }
 
@@ -677,8 +842,24 @@ export class AdminProductosComponent implements OnInit {
     this.previewModalOpen.set(false);
   }
 
-  hasImageUrl(): boolean {
-    return !!this.productForm.controls.imagen_url.value?.trim();
+  navegarPreview(delta: number): void {
+    const filledIndices = this.imagenSlots()
+      .map((url, idx) => (url.trim() ? idx : -1))
+      .filter((idx) => idx !== -1);
+
+    if (filledIndices.length <= 1) {
+      return;
+    }
+
+    const currentPos = filledIndices.indexOf(this.previewImageIndex());
+    const nextPos = (currentPos + delta + filledIndices.length) % filledIndices.length;
+    this.previewImageIndex.set(filledIndices[nextPos]);
+    this.imagePreviewError.set(false);
+  }
+
+  onThumbError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    img.src = this.imagePreviewPlaceholder;
   }
 
   onPreviewImageError(): void {
@@ -689,7 +870,7 @@ export class AdminProductosComponent implements OnInit {
     if (this.imagePreviewError()) {
       return this.imagePreviewPlaceholder;
     }
-    return this.productForm.controls.imagen_url.value?.trim() || this.imagePreviewPlaceholder;
+    return this.imagenSlots()[this.previewImageIndex()]?.trim() || this.imagePreviewPlaceholder;
   }
 
   guardarProducto(): void {
@@ -739,6 +920,9 @@ export class AdminProductosComponent implements OnInit {
       categoria_id: payload.categoria_id,
       marca_id: payload.marca_id,
       stock_fisico: payload.stock_fisico,
+      imagen_url: payload.imagen_url,
+      imagenes: payload.imagenes,
+      especificaciones: payload.especificaciones,
     };
 
     this.adminService.createProducto(createPayload).subscribe({
@@ -897,6 +1081,11 @@ export class AdminProductosComponent implements OnInit {
       .filter(e => e.clave.trim() !== '' && e.valor.trim() !== '')
       .map(e => ({ clave: e.clave.trim(), valor: e.valor.trim() }));
 
+    const imagenes = this.imagenSlots()
+      .map((url) => url.trim())
+      .filter((url) => url !== '')
+      .slice(0, this.maxImagenes);
+
     return {
       sku: String(value.sku ?? '').trim(),
       nombre: String(value.nombre ?? '').trim(),
@@ -907,7 +1096,8 @@ export class AdminProductosComponent implements OnInit {
       stock_minimo: Number(value.stock_minimo ?? 0),
       categoria_id: value.categoria_id ?? null,
       marca_id: value.marca_id ?? null,
-      imagen_url: value.imagen_url?.trim() || null,
+      imagen_url: imagenes[0] ?? null,
+      imagenes,
       activo: Boolean(value.activo),
       especificaciones,
     };
