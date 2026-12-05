@@ -26,6 +26,12 @@ export interface GetProductosParams {
   orden?: ProductoOrden;
 }
 
+export interface ProductoImagen {
+  id: number;
+  url: string;
+  orden: number;
+}
+
 export interface ProductoDetallePublico {
   id: number;
   sku: string;
@@ -43,6 +49,7 @@ export interface ProductoDetallePublico {
   categoria_nombre?: string | null;
   marca_nombre?: string | null;
   imagen_url?: string | null;
+  imagenes: ProductoImagen[];
   activo: boolean;
   especificaciones: { clave: string; valor: string }[];
   fecha_creacion: string;
@@ -149,6 +156,13 @@ export class ProductService {
       map((product) => ({
         ...product,
         imagen_url: resolveApiAssetUrl(product.imagen_url) ?? product.imagen_url,
+        imagenes: (product.imagenes ?? [])
+          .slice()
+          .sort((a, b) => a.orden - b.orden)
+          .map((img) => ({
+            ...img,
+            url: resolveApiAssetUrl(img.url) ?? img.url,
+          })),
       }))
     );
   }

@@ -188,6 +188,12 @@ export interface EspecificacionProducto {
   valor: string;
 }
 
+export interface ProductoImagen {
+  id: number;
+  url: string;
+  orden: number;
+}
+
 export interface AdminProductoDetail extends AdminProductoList {
   descripcion?: string | null;
   stock_fisico: number;
@@ -195,6 +201,7 @@ export interface AdminProductoDetail extends AdminProductoList {
   stock_minimo: number;
   categoria_id?: number | null;
   marca_id?: number | null;
+  imagenes: ProductoImagen[];
   especificaciones: EspecificacionProducto[];
   fecha_creacion: string;
 }
@@ -210,6 +217,7 @@ export interface ProductoCreatePayload {
   categoria_id?: number | null;
   marca_id?: number | null;
   imagen_url?: string | null;
+  imagenes?: string[];
   especificaciones?: EspecificacionProducto[];
 }
 
@@ -223,6 +231,7 @@ export interface ProductoUpdatePayload {
   categoria_id?: number | null;
   marca_id?: number | null;
   imagen_url?: string | null;
+  imagenes?: string[];
   activo?: boolean;
   especificaciones?: EspecificacionProducto[];
 }
@@ -238,11 +247,23 @@ export class AdminService {
   private readonly CATEGORIAS_URL = `${this.BASE_URL}/categorias`;
   private readonly MARCAS_URL = `${this.BASE_URL}/marcas`;
 
-  private withResolvedImage<T extends { imagen_url?: string | null }>(item: T): T {
-    return {
+  private withResolvedImage<T extends { imagen_url?: string | null; imagenes?: ProductoImagen[] }>(item: T): T {
+    const resolved: T = {
       ...item,
       imagen_url: resolveApiAssetUrl(item.imagen_url) ?? item.imagen_url,
     };
+
+    if (Array.isArray(item.imagenes)) {
+      resolved.imagenes = item.imagenes
+        .slice()
+        .sort((a, b) => a.orden - b.orden)
+        .map((img) => ({
+          ...img,
+          url: resolveApiAssetUrl(img.url) ?? img.url,
+        }));
+    }
+
+    return resolved;
   }
 
   private toParams(

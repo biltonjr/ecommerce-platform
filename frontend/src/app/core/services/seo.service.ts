@@ -250,9 +250,16 @@ export class SeoService {
       },
     };
 
-    const imageUrl = this.toAbsoluteUrl(image);
-    if (imageUrl) {
-      schema['image'] = [imageUrl];
+    const galleryImages = (product.imagenes ?? [])
+      .map((img) => this.toAbsoluteUrl(img.url))
+      .filter(Boolean);
+    if (galleryImages.length > 0) {
+      schema['image'] = galleryImages;
+    } else {
+      const imageUrl = this.toAbsoluteUrl(image);
+      if (imageUrl) {
+        schema['image'] = [imageUrl];
+      }
     }
 
     if (product.marca_nombre) {
