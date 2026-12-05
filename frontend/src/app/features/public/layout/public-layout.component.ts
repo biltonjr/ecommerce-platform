@@ -3,12 +3,11 @@ import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
-import { LucideAngularModule, Search, ShoppingBag, User, Menu, LogOut, ChevronDown, X, AlertTriangle } from 'lucide-angular';
+import { LucideAngularModule, Search, ShoppingBag, User, Menu, LogOut, X, AlertTriangle, Tag } from 'lucide-angular';
 import { CartService } from '../../../core/services/cart.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { CheckoutService, PedidoHistorialItem } from '../../../core/services/checkout.service';
+import { CheckoutService } from '../../../core/services/checkout.service';
 import { CartSidebarComponent } from '../../../shared/components/cart-sidebar/cart-sidebar.component';
-import { Categoria, Marca, ProductService } from '../../../core/services/product.service';
 
 @Component({
   selector: 'app-public-layout',
@@ -31,68 +30,51 @@ import { Categoria, Marca, ProductService } from '../../../core/services/product
 
           <!-- Navigation Links (Desktop) -->
           <nav class="hidden md:flex items-center space-x-7">
+            <a
+              routerLink="/"
+              (click)="closeNavigationLayers()"
+              class="transition-all duration-200 hover:text-accent-primary hover:-translate-y-0.5 cursor-pointer"
+              [ngClass]="isOnHomeRoute() ? 'text-text-primary font-medium' : 'text-text-secondary'"
+            >
+              Inicio
+            </a>
+
             <button
               type="button"
               class="transition-all duration-200 hover:text-accent-primary hover:-translate-y-0.5 cursor-pointer"
-              [ngClass]="isOnCatalogRoute() ? 'text-text-primary font-medium' : 'text-text-secondary'"
+              [ngClass]="isOnCatalogRoute() && !isOnOffersRoute() ? 'text-text-primary font-medium' : 'text-text-secondary'"
               (click)="navigateToCatalog()"
             >
               Catálogo
             </button>
 
-            <div class="relative">
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 transition-all duration-200 hover:text-text-primary hover:-translate-y-0.5 cursor-pointer"
-                [ngClass]="isCategoryMenuOpen() ? 'text-text-primary' : 'text-text-secondary'"
-                (click)="toggleCategoryMenu()"
-              >
-                Categorías
-                <lucide-icon [img]="ChevronDown" [size]="14" class="transition-transform" [ngClass]="isCategoryMenuOpen() ? 'rotate-180' : ''"></lucide-icon>
-              </button>
-
-              <div *ngIf="isCategoryMenuOpen()" class="absolute left-0 top-9 w-60 rounded-card border border-border-subtle bg-bg-surface p-2 shadow-2xl">
-                <button
-                  *ngFor="let category of categorias(); trackBy: trackById"
-                  type="button"
-                  class="w-full text-left px-3 py-2 rounded-sm text-sm text-text-secondary hover:text-text-primary hover:bg-bg-main transition-colors"
-                  (click)="navigateToCategory(category.id)"
-                >
-                  {{ category.nombre }}
-                </button>
-              </div>
-            </div>
-
-            <div class="relative">
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 transition-all duration-200 hover:text-text-primary hover:-translate-y-0.5 cursor-pointer"
-                [ngClass]="isBrandMenuOpen() ? 'text-text-primary' : 'text-text-secondary'"
-                (click)="toggleBrandMenu()"
-              >
-                Marcas
-                <lucide-icon [img]="ChevronDown" [size]="14" class="transition-transform" [ngClass]="isBrandMenuOpen() ? 'rotate-180' : ''"></lucide-icon>
-              </button>
-
-              <div *ngIf="isBrandMenuOpen()" class="absolute left-0 top-9 w-60 rounded-card border border-border-subtle bg-bg-surface p-2 shadow-2xl">
-                <button
-                  *ngFor="let brand of marcas(); trackBy: trackById"
-                  type="button"
-                  class="w-full text-left px-3 py-2 rounded-sm text-sm text-text-secondary hover:text-text-primary hover:bg-bg-main transition-colors"
-                  (click)="navigateToBrand(brand.id)"
-                >
-                  {{ brand.nombre }}
-                </button>
-              </div>
-            </div>
-
             <button
               type="button"
-              class="text-text-secondary transition-all duration-200 hover:text-text-primary hover:-translate-y-0.5 cursor-pointer"
-              (click)="scrollToFooter()"
+              class="inline-flex items-center gap-1.5 transition-all duration-200 hover:text-accent-primary hover:-translate-y-0.5 cursor-pointer"
+              [ngClass]="isOnOffersRoute() ? 'text-accent-primary font-semibold' : 'text-text-secondary'"
+              (click)="navigateToOffers()"
             >
-              Nosotros
+              <lucide-icon [img]="Tag" [size]="14"></lucide-icon>
+              Ofertas
             </button>
+
+            <a
+              routerLink="/categorias"
+              (click)="closeNavigationLayers()"
+              class="transition-all duration-200 hover:text-accent-primary hover:-translate-y-0.5 cursor-pointer"
+              [ngClass]="isOnPath('/categorias') ? 'text-text-primary font-medium' : 'text-text-secondary'"
+            >
+              Categorías
+            </a>
+
+            <a
+              routerLink="/marcas"
+              (click)="closeNavigationLayers()"
+              class="transition-all duration-200 hover:text-accent-primary hover:-translate-y-0.5 cursor-pointer"
+              [ngClass]="isOnPath('/marcas') ? 'text-text-primary font-medium' : 'text-text-secondary'"
+            >
+              Marcas
+            </a>
           </nav>
 
           <!-- Icons -->
@@ -121,7 +103,7 @@ import { Categoria, Marca, ProductService } from '../../../core/services/product
               <button
                 *ngIf="!authService.isAdmin()"
                 class="text-text-secondary transition-all duration-200 hover:text-text-primary hover:scale-110 active:scale-95 focus:outline-none cursor-pointer"
-                [ngClass]="isOnProfileRoute() ? 'text-accent-primary' : ''"
+                [ngClass]="isOnPath('/mi-perfil') ? 'text-accent-primary' : ''"
                 aria-label="Mi perfil"
                 routerLink="/mi-perfil"
                 (click)="closeNavigationLayers()"
@@ -133,7 +115,7 @@ import { Categoria, Marca, ProductService } from '../../../core/services/product
                 *ngIf="authService.isAdmin()"
                 class="text-accent-primary hover:text-accent-hover transition-all duration-200 hover:scale-110 active:scale-95 focus:outline-none cursor-pointer"
                 aria-label="Panel de Administración"
-                routerLink="/admin"
+                routerLink="/admin/dashboard"
                 (click)="closeNavigationLayers()"
               >
                 <lucide-icon [img]="User" [size]="20"></lucide-icon>
@@ -166,7 +148,7 @@ import { Categoria, Marca, ProductService } from '../../../core/services/product
 
             <!-- Mobile Menu -->
             <button
-              class="md:hidden text-text-secondary hover:text-text-primary focus:outline-none ml-2"
+              class="md:hidden text-text-secondary hover:text-text-primary focus:outline-none ml-2 cursor-pointer"
               aria-label="Menú"
               type="button"
               (click)="toggleMobileMenu()"
@@ -176,6 +158,7 @@ import { Categoria, Marca, ProductService } from '../../../core/services/product
           </div>
         </div>
 
+        <!-- Unified Search Bar -->
         <div *ngIf="isSearchOpen()" class="border-t border-border-subtle bg-bg-surface/90">
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-3">
             <input
@@ -186,54 +169,69 @@ import { Categoria, Marca, ProductService } from '../../../core/services/product
               (ngModelChange)="headerSearch.set($event)"
               (keyup.enter)="submitHeaderSearch()"
             >
-            <button class="text-sm px-4 py-2 rounded-pill bg-accent-primary text-text-inverse font-medium hover:bg-accent-hover transition-colors" type="button" (click)="submitHeaderSearch()">
+            <button class="text-sm px-4 py-2 rounded-pill bg-accent-primary text-text-inverse font-medium hover:bg-accent-hover transition-colors cursor-pointer" type="button" (click)="submitHeaderSearch()">
               Buscar
             </button>
           </div>
         </div>
 
+        <!-- Mobile Navigation -->
         <div *ngIf="isMobileMenuOpen()" class="md:hidden border-t border-border-subtle bg-bg-surface/95">
-          <div class="max-w-7xl mx-auto px-4 py-4 space-y-5">
-            <button type="button" class="w-full text-left text-text-primary font-medium" (click)="navigateToCatalog()">Catálogo</button>
+          <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col space-y-2">
+            <a
+              routerLink="/"
+              (click)="closeNavigationLayers()"
+              class="px-3 py-2.5 rounded-sm text-sm transition-colors"
+              [ngClass]="isOnHomeRoute() ? 'bg-bg-main text-text-primary font-semibold' : 'text-text-secondary hover:text-text-primary'"
+            >
+              Inicio
+            </a>
+
+            <button
+              type="button"
+              class="w-full text-left px-3 py-2.5 rounded-sm text-sm transition-colors"
+              [ngClass]="isOnCatalogRoute() && !isOnOffersRoute() ? 'bg-bg-main text-text-primary font-semibold' : 'text-text-secondary hover:text-text-primary'"
+              (click)="navigateToCatalog()"
+            >
+              Catálogo
+            </button>
+
+            <button
+              type="button"
+              class="w-full text-left px-3 py-2.5 rounded-sm text-sm inline-flex items-center gap-2 transition-colors"
+              [ngClass]="isOnOffersRoute() ? 'bg-accent-primary/10 text-accent-primary font-semibold' : 'text-text-secondary hover:text-accent-primary'"
+              (click)="navigateToOffers()"
+            >
+              <lucide-icon [img]="Tag" [size]="14"></lucide-icon>
+              Ofertas
+            </button>
+
+            <a
+              routerLink="/categorias"
+              (click)="closeNavigationLayers()"
+              class="px-3 py-2.5 rounded-sm text-sm transition-colors"
+              [ngClass]="isOnPath('/categorias') ? 'bg-bg-main text-text-primary font-semibold' : 'text-text-secondary hover:text-text-primary'"
+            >
+              Categorías
+            </a>
+
+            <a
+              routerLink="/marcas"
+              (click)="closeNavigationLayers()"
+              class="px-3 py-2.5 rounded-sm text-sm transition-colors"
+              [ngClass]="isOnPath('/marcas') ? 'bg-bg-main text-text-primary font-semibold' : 'text-text-secondary hover:text-text-primary'"
+            >
+              Marcas
+            </a>
 
             <button
               *ngIf="authService.isAuthenticated() && !authService.isAdmin()"
               type="button"
-              class="w-full text-left text-text-secondary hover:text-text-primary"
+              class="w-full text-left px-3 py-2.5 rounded-sm text-sm border-t border-border-subtle pt-3 text-text-secondary hover:text-text-primary"
               (click)="goToProfile()"
             >
-              Mi perfil
+              Mi perfil y pedidos
             </button>
-
-            <div>
-              <p class="text-xs uppercase tracking-wider text-text-secondary mb-2">Categorías</p>
-              <div class="grid grid-cols-2 gap-2">
-                <button
-                  *ngFor="let category of categorias(); trackBy: trackById"
-                  type="button"
-                  class="text-left text-sm px-3 py-2 rounded-sm border border-border-subtle text-text-secondary hover:text-text-primary hover:border-accent-primary/50"
-                  (click)="navigateToCategory(category.id)"
-                >
-                  {{ category.nombre }}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <p class="text-xs uppercase tracking-wider text-text-secondary mb-2">Marcas</p>
-              <div class="grid grid-cols-2 gap-2">
-                <button
-                  *ngFor="let brand of marcas(); trackBy: trackById"
-                  type="button"
-                  class="text-left text-sm px-3 py-2 rounded-sm border border-border-subtle text-text-secondary hover:text-text-primary hover:border-accent-primary/50"
-                  (click)="navigateToBrand(brand.id)"
-                >
-                  {{ brand.nombre }}
-                </button>
-              </div>
-            </div>
-
-            <button type="button" class="w-full text-left text-text-secondary hover:text-text-primary" (click)="scrollToFooter()">Nosotros</button>
           </div>
         </div>
       </header>
@@ -250,7 +248,7 @@ import { Categoria, Marca, ProductService } from '../../../core/services/product
           </span>
           <button
             type="button"
-            class="text-amber-100 underline hover:text-white transition-colors ml-1"
+            class="text-amber-100 underline hover:text-white transition-colors ml-1 cursor-pointer"
             routerLink="/mi-perfil"
             (click)="closeNavigationLayers()"
           >
@@ -284,7 +282,9 @@ import { Categoria, Marca, ProductService } from '../../../core/services/product
               <h4 class="text-text-primary font-bold mb-4">Tienda</h4>
               <ul class="space-y-2 text-sm text-text-secondary">
                 <li><button type="button" class="hover:text-accent-primary transition-colors cursor-pointer" (click)="navigateToCatalog()">Todos los productos</button></li>
-                <li><button type="button" class="hover:text-accent-primary transition-colors cursor-pointer" (click)="navigateToCatalog('reciente')">Nuevos ingresos</button></li>
+                <li><button type="button" class="hover:text-accent-primary transition-colors cursor-pointer" (click)="navigateToOffers()">Ofertas</button></li>
+                <li><a routerLink="/categorias" (click)="closeNavigationLayers()" class="hover:text-accent-primary transition-colors">Categorías</a></li>
+                <li><a routerLink="/marcas" (click)="closeNavigationLayers()" class="hover:text-accent-primary transition-colors">Marcas</a></li>
                 <li><button type="button" class="hover:text-accent-primary transition-colors cursor-pointer" (click)="navigateToCatalog('precio_desc')">Premium</button></li>
               </ul>
             </div>
@@ -303,7 +303,7 @@ import { Categoria, Marca, ProductService } from '../../../core/services/product
               <p class="text-text-secondary text-sm mb-4">Suscríbete a nuestro boletín para lanzamientos exclusivos.</p>
               <div class="flex">
                 <input type="email" placeholder="Correo electrónico" class="bg-bg-main border border-border-subtle rounded-l-sm px-4 py-2 text-sm w-full focus:outline-none focus:border-accent-primary text-text-primary">
-                <button class="bg-accent-primary text-text-inverse font-medium px-4 py-2 rounded-r-sm hover:bg-accent-hover transition-colors text-sm">
+                <button class="bg-accent-primary text-text-inverse font-medium px-4 py-2 rounded-r-sm hover:bg-accent-hover transition-colors text-sm cursor-pointer">
                   Suscribirse
                 </button>
               </div>
@@ -329,7 +329,6 @@ import { Categoria, Marca, ProductService } from '../../../core/services/product
 export class PublicLayoutComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   private readonly router = inject(Router);
-  private readonly productService = inject(ProductService);
 
   cartService = inject(CartService);
   authService = inject(AuthService);
@@ -338,32 +337,18 @@ export class PublicLayoutComponent implements OnInit, OnDestroy {
   pendingOrdersCount = signal(0);
   isSearchOpen = signal(false);
   isMobileMenuOpen = signal(false);
-  isCategoryMenuOpen = signal(false);
-  isBrandMenuOpen = signal(false);
   headerSearch = signal('');
-  categorias = signal<Categoria[]>([]);
-  marcas = signal<Marca[]>([]);
 
   readonly Search = Search;
   readonly ShoppingBag = ShoppingBag;
   readonly User = User;
   readonly Menu = Menu;
   readonly LogOut = LogOut;
-  readonly ChevronDown = ChevronDown;
   readonly X = X;
   readonly AlertTriangle = AlertTriangle;
+  readonly Tag = Tag;
 
   ngOnInit() {
-    this.productService
-      .getCategorias()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((res) => this.categorias.set(res.items));
-
-    this.productService
-      .getMarcas()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((res) => this.marcas.set(res.items));
-
     this.loadPendingOrders();
   }
 
@@ -389,56 +374,46 @@ export class PublicLayoutComponent implements OnInit, OnDestroy {
     this.closeNavigationLayers();
   }
 
-  isOnCatalogRoute(): boolean {
-    const currentPath = this.router.url.split('?')[0].split('#')[0];
-    return currentPath === '/';
+  private getCurrentPath(): string {
+    return this.router.url.split('?')[0].split('#')[0];
   }
 
-  isOnProfileRoute(): boolean {
-    const currentPath = this.router.url.split('?')[0].split('#')[0];
-    return currentPath === '/mi-perfil';
+  isOnHomeRoute(): boolean {
+    return this.getCurrentPath() === '/';
+  }
+
+  isOnCatalogRoute(): boolean {
+    return this.getCurrentPath() === '/catalogo';
+  }
+
+  isOnOffersRoute(): boolean {
+    return this.isOnCatalogRoute() && this.router.url.includes('en_oferta=true');
+  }
+
+  isOnPath(path: string): boolean {
+    return this.getCurrentPath() === path;
   }
 
   toggleSearch() {
     this.isSearchOpen.update((value) => !value);
     this.isMobileMenuOpen.set(false);
-    this.isCategoryMenuOpen.set(false);
-    this.isBrandMenuOpen.set(false);
   }
 
   toggleMobileMenu() {
     this.isMobileMenuOpen.update((value) => !value);
     this.isSearchOpen.set(false);
-    this.isCategoryMenuOpen.set(false);
-    this.isBrandMenuOpen.set(false);
-  }
-
-  toggleCategoryMenu() {
-    this.isCategoryMenuOpen.update((value) => !value);
-    this.isBrandMenuOpen.set(false);
-    this.isSearchOpen.set(false);
-    this.isMobileMenuOpen.set(false);
-  }
-
-  toggleBrandMenu() {
-    this.isBrandMenuOpen.update((value) => !value);
-    this.isCategoryMenuOpen.set(false);
-    this.isSearchOpen.set(false);
-    this.isMobileMenuOpen.set(false);
   }
 
   closeNavigationLayers() {
     this.isSearchOpen.set(false);
     this.isMobileMenuOpen.set(false);
-    this.isCategoryMenuOpen.set(false);
-    this.isBrandMenuOpen.set(false);
   }
 
   submitHeaderSearch() {
     const term = this.headerSearch().trim();
     this.closeNavigationLayers();
 
-    void this.router.navigate(['/'], {
+    void this.router.navigate(['/catalogo'], {
       queryParams: {
         buscar: term || null,
         page: null,
@@ -449,52 +424,21 @@ export class PublicLayoutComponent implements OnInit, OnDestroy {
   navigateToCatalog(orden: 'reciente' | 'precio_desc' = 'reciente') {
     this.closeNavigationLayers();
 
-    void this.router.navigate(['/'], {
+    void this.router.navigate(['/catalogo'], {
       queryParams: orden === 'reciente' ? {} : { orden, page: null },
+    });
+  }
+
+  navigateToOffers() {
+    this.closeNavigationLayers();
+
+    void this.router.navigate(['/catalogo'], {
+      queryParams: { en_oferta: 'true', page: null },
     });
   }
 
   goToProfile() {
     this.closeNavigationLayers();
     void this.router.navigate(['/mi-perfil']);
-  }
-
-  navigateToCategory(categoryId: number) {
-    this.closeNavigationLayers();
-
-    void this.router.navigate(['/'], {
-      queryParams: {
-        categoria_id: categoryId,
-        page: null,
-      },
-    });
-  }
-
-  navigateToBrand(brandId: number) {
-    this.closeNavigationLayers();
-
-    void this.router.navigate(['/'], {
-      queryParams: {
-        marca_id: brandId,
-        page: null,
-      },
-    });
-  }
-
-  scrollToFooter() {
-    this.closeNavigationLayers();
-
-    void this.router.navigate(['/'], {
-      fragment: 'site-footer',
-    }).then(() => {
-      window.setTimeout(() => {
-        const footer = document.getElementById('site-footer');
-        footer?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 30);
-    });
-  }
-
-  trackById(index: number, item: { id: number }) {
-    return item.id;
   }
 }
