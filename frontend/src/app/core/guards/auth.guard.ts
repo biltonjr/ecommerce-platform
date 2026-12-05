@@ -100,15 +100,15 @@ export const guestGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   if (authService.isAuthenticated()) {
-    router.navigate(['/']);
+    router.navigate([authService.isAdmin() ? '/admin/dashboard' : '/']);
     return false;
   }
 
   if (authService.getAccessToken()) {
     return authService.fetchCurrentUser().pipe(
       take(1),
-      map(() => {
-        router.navigate(['/']);
+      map(user => {
+        router.navigate([user.rol === 'admin' ? '/admin/dashboard' : '/']);
         return false;
       }),
       catchError(() => {

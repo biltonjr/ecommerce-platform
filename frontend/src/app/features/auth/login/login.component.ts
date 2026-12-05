@@ -106,9 +106,13 @@ export class LoginComponent {
       next: () => {
         // Fetch current user after successful login
         this.authService.fetchCurrentUser(true).subscribe({
-          next: () => {
-            const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
-            this.router.navigateByUrl(returnUrl);
+          next: (user) => {
+            const returnUrl = this.route.snapshot.queryParams['returnUrl'];
+            const destination =
+              user.rol === 'admin'
+                ? (typeof returnUrl === 'string' && returnUrl.startsWith('/admin') ? returnUrl : '/admin/dashboard')
+                : (returnUrl || '/');
+            this.router.navigateByUrl(destination);
             this.toast.success('Bienvenido de vuelta.', 'Sesión iniciada');
           },
           error: () => {
