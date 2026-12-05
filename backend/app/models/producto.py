@@ -1,5 +1,5 @@
 """
-Modelos ORM para las tablas 'productos' y 'productos_especificaciones'.
+Modelos ORM para las tablas 'productos', 'productos_especificaciones' y 'productos_imagenes'.
 """
 
 from datetime import datetime
@@ -41,6 +41,13 @@ class Producto(Base):
     especificaciones = relationship(
         "ProductoEspecificacion", back_populates="producto", lazy="selectin", cascade="all, delete-orphan"
     )
+    imagenes = relationship(
+        "ProductoImagen",
+        back_populates="producto",
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        order_by="ProductoImagen.orden",
+    )
 
     @hybrid_property
     def stock_disponible(self) -> int:
@@ -66,3 +73,23 @@ class ProductoEspecificacion(Base):
 
     def __repr__(self) -> str:
         return f"<Especificacion {self.clave}={self.valor}>"
+
+
+class ProductoImagen(Base):
+    __tablename__ = "productos_imagenes"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    producto_id: Mapped[int] = mapped_column(
+        sa.Integer, sa.ForeignKey("productos.id", ondelete="CASCADE"), nullable=False
+    )
+    url: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    orden: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False, server_default=sa.text("0"))
+    fecha_creacion: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.current_timestamp()
+    )
+
+    # ── Relationships ──
+    producto = relationship("Producto", back_populates="imagenes")
+
+    def __repr__(self) -> str:
+        return f"<ProductoImagen producto={self.producto_id} orden={self.orden}>"

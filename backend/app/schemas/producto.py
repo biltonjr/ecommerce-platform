@@ -4,12 +4,32 @@ Schemas de productos.
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+MAX_PRODUCT_IMAGES = 4
+
+
+def _validate_imagenes_list(value: list[str] | None) -> list[str] | None:
+    if value is None:
+        return None
+
+    cleaned = [url.strip() for url in value if isinstance(url, str) and url.strip()]
+    if len(cleaned) > MAX_PRODUCT_IMAGES:
+        raise ValueError(f"Un producto puede tener como máximo {MAX_PRODUCT_IMAGES} imágenes")
+    return cleaned
 
 
 class EspecificacionSchema(BaseModel):
     clave: str = Field(..., min_length=1, max_length=100)
     valor: str = Field(..., min_length=1, max_length=255)
+
+
+class ProductoImagenResponse(BaseModel):
+    id: int
+    url: str
+    orden: int
+
+    model_config = {"from_attributes": True}
 
 
 class ProductoCreateRequest(BaseModel):
@@ -23,7 +43,13 @@ class ProductoCreateRequest(BaseModel):
     categoria_id: int | None = None
     marca_id: int | None = None
     imagen_url: str | None = None
+    imagenes: list[str] | None = None
     especificaciones: list[EspecificacionSchema] | None = None
+
+    @field_validator("imagenes")
+    @classmethod
+    def validate_imagenes(cls, value: list[str] | None) -> list[str] | None:
+        return _validate_imagenes_list(value)
 
 
 class ProductoUpdateRequest(BaseModel):
@@ -36,8 +62,14 @@ class ProductoUpdateRequest(BaseModel):
     categoria_id: int | None = None
     marca_id: int | None = None
     imagen_url: str | None = None
+    imagenes: list[str] | None = None
     activo: bool | None = None
     especificaciones: list[EspecificacionSchema] | None = None
+
+    @field_validator("imagenes")
+    @classmethod
+    def validate_imagenes(cls, value: list[str] | None) -> list[str] | None:
+        return _validate_imagenes_list(value)
 
 
 class ProductoResponse(BaseModel):
@@ -57,6 +89,7 @@ class ProductoResponse(BaseModel):
     categoria_nombre: str | None = None
     marca_nombre: str | None = None
     imagen_url: str | None = None
+    imagenes: list[ProductoImagenResponse] = []
     activo: bool
     especificaciones: list[EspecificacionSchema] = []
     fecha_creacion: datetime

@@ -23,6 +23,10 @@ router = APIRouter(prefix="/productos", tags=["Productos"])
 
 def _build_response(p) -> dict:
     """Construye un dict de respuesta desde un modelo Producto."""
+    imagenes = [
+        {"id": img.id, "url": img.url, "orden": img.orden}
+        for img in sorted(p.imagenes or [], key=lambda x: x.orden)
+    ]
     return {
         "id": p.id, "sku": p.sku, "nombre": p.nombre, "slug": p.slug,
         "descripcion": p.descripcion, "precio": float(p.precio),
@@ -33,7 +37,9 @@ def _build_response(p) -> dict:
         "categoria_id": p.categoria_id, "marca_id": p.marca_id,
         "categoria_nombre": p.categoria.nombre if p.categoria else None,
         "marca_nombre": p.marca.nombre if p.marca else None,
-        "imagen_url": p.imagen_url, "activo": p.activo,
+        "imagen_url": p.imagen_url,
+        "imagenes": imagenes,
+        "activo": p.activo,
         "especificaciones": [{"clave": e.clave, "valor": e.valor} for e in (p.especificaciones or [])],
         "fecha_creacion": p.fecha_creacion,
     }
@@ -123,12 +129,13 @@ async def update_producto(
 async def upload_imagen(
     producto_id: int,
     file: UploadFile = File(...),
+    orden: int = Query(0, ge=0, le=3),
     admin: Usuario = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
     imagen_url = await ImagenService.upload(file)
     service = ProductoService(db)
-    p = await service.update_imagen(producto_id, imagen_url)
+    p = await service.update_imagen(producto_id, imagen_url, orden=orden)
     return ProductoResponse(**_build_response(p))
 
 

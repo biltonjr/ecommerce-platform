@@ -2,10 +2,10 @@
 Repositorio de acceso a datos para productos.
 """
 
-from sqlalchemy import select, func
+from sqlalchemy import select, func, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.producto import Producto, ProductoEspecificacion
+from app.models.producto import Producto, ProductoEspecificacion, ProductoImagen
 
 
 class ProductoRepository:
@@ -174,3 +174,27 @@ class ProductoRepository:
         await self.db.delete(esp)
         await self.db.flush()
         return True
+
+    # ── Imágenes (hasta 4 ranuras) ──
+    async def get_imagenes(self, producto_id: int) -> list[ProductoImagen]:
+        result = await self.db.execute(
+            select(ProductoImagen)
+            .where(ProductoImagen.producto_id == producto_id)
+            .order_by(ProductoImagen.orden.asc())
+        )
+        return list(result.scalars().all())
+
+    async def replace_imagenes(self, producto_id: int, urls: list[str]) -> list[ProductoImagen]:
+        await self.db.execute(
+            delete(ProductoImagen).where(ProductoImagen.producto_id == producto_id)
+        )
+        await self.db.flush()
+
+        nuevas: list[ProductoImagen] = []
+        for orden, url in enumerate(urls):
+            img = ProductoImagen(producto_id=producto_id, url=url, orden=orden)
+            self.db.add(img)
+            nuevas.append(img)
+
+        await self.db.flush()
+        return nuevas
