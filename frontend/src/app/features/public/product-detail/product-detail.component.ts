@@ -1,8 +1,8 @@
-import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
-import { LucideAngularModule, ArrowLeft, Truck, ShieldCheck, ChevronRight, Plus, Minus, AlertCircle } from 'lucide-angular';
+import { LucideAngularModule, ArrowLeft, Truck, ShieldCheck, ChevronLeft, ChevronRight, Plus, Minus, AlertCircle } from 'lucide-angular';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { BadgeComponent } from '../../../shared/components/badge/badge.component';
 import { ProductService, ProductoDetallePublico } from '../../../core/services/product.service';
@@ -56,27 +56,67 @@ import { ToastService } from '../../../core/services/toast.service';
         <!-- Image Gallery -->
         <div class="flex flex-col gap-4">
           <div 
-            class="w-full aspect-square border border-border-subtle rounded-card overflow-hidden flex items-center justify-center p-8 transition-transform duration-300"
+            class="relative group w-full aspect-square border border-border-subtle rounded-card overflow-hidden flex items-center justify-center p-8 transition-transform duration-300"
             [ngClass]="requiresWhiteBg() ? 'bg-white' : 'bg-bg-surface'"
           >
             <img 
-              [src]="product()?.imagen_url || 'https://placehold.co/800x800/1E293B/38BDF8?text=SIN+IMAGEN'" 
+              [src]="activeImageUrl()" 
               [alt]="product()?.nombre" 
               class="w-full h-full object-contain hover:scale-110 transition-transform duration-500 cursor-zoom-in"
               (error)="onImageError($event)"
             >
-          </div>
-          <!-- Thumbnails -->
-          <div class="grid grid-cols-4 gap-4">
-            <div 
-              class="aspect-square border-2 border-accent-primary rounded-sm opacity-100 p-2 cursor-pointer transition-transform duration-200 active:scale-95"
-              [ngClass]="requiresWhiteBg() ? 'bg-white' : 'bg-bg-surface'"
+
+            <button
+              *ngIf="galleryImages().length > 1"
+              type="button"
+              (click)="previousImage()"
+              aria-label="Imagen anterior"
+              class="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-bg-surface/85 border border-border-subtle text-text-primary hover:border-accent-primary hover:text-accent-primary transition-all cursor-pointer opacity-80 group-hover:opacity-100"
             >
-              <img [src]="product()?.imagen_url || 'https://placehold.co/400x400/1E293B/38BDF8?text=IMG'" [alt]="product()?.nombre" class="w-full h-full object-contain" (error)="onImageError($event)">
-            </div>
-            <div *ngFor="let i of [1,2,3]" class="aspect-square bg-bg-surface border border-border-subtle rounded-sm opacity-50 hover:opacity-100 transition-all duration-200 hover:border-accent-primary/50 p-2 cursor-pointer active:scale-95" [ngClass]="requiresWhiteBg() ? 'bg-white' : 'bg-bg-surface'">
-               <img [src]="product()?.imagen_url || 'https://placehold.co/400x400/1E293B/38BDF8?text=IMG'" [alt]="product()?.nombre" class="w-full h-full object-contain grayscale hover:grayscale-0 transition-all duration-300" (error)="onImageError($event)">
-            </div>
+              <lucide-icon [img]="ChevronLeft" [size]="18"></lucide-icon>
+            </button>
+
+            <button
+              *ngIf="galleryImages().length > 1"
+              type="button"
+              (click)="nextImage()"
+              aria-label="Siguiente imagen"
+              class="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-bg-surface/85 border border-border-subtle text-text-primary hover:border-accent-primary hover:text-accent-primary transition-all cursor-pointer opacity-80 group-hover:opacity-100"
+            >
+              <lucide-icon [img]="ChevronRight" [size]="18"></lucide-icon>
+            </button>
+
+            <span
+              *ngIf="galleryImages().length > 1"
+              class="absolute bottom-3 right-3 px-2.5 py-1 rounded-pill text-xs font-semibold bg-bg-surface/85 border border-border-subtle text-text-primary"
+            >
+              {{ selectedImageIndex() + 1 }} / {{ galleryImages().length }}
+            </span>
+          </div>
+
+          <!-- Thumbnails (hasta 4 ranuras) -->
+          <div *ngIf="galleryImages().length > 0" class="grid grid-cols-4 gap-4">
+            <button
+              *ngFor="let imgUrl of galleryImages(); let i = index"
+              type="button"
+              (click)="selectImage(i)"
+              [attr.aria-label]="'Ver imagen ' + (i + 1)"
+              [attr.aria-current]="selectedImageIndex() === i ? 'true' : null"
+              class="aspect-square rounded-sm p-2 cursor-pointer transition-all duration-200 active:scale-95 overflow-hidden flex items-center justify-center focus:outline-none"
+              [ngClass]="[
+                requiresWhiteBg() ? 'bg-white' : 'bg-bg-surface',
+                selectedImageIndex() === i
+                  ? 'border-2 border-accent-primary opacity-100'
+                  : 'border border-border-subtle opacity-65 hover:opacity-100 hover:border-accent-primary/50'
+              ]"
+            >
+              <img
+                [src]="imgUrl"
+                [alt]="(product()?.nombre || 'Producto') + ' - imagen ' + (i + 1)"
+                class="w-full h-full object-contain"
+                (error)="onImageError($event)"
+              >
+            </button>
           </div>
         </div>
 
@@ -196,8 +236,32 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   product = signal<ProductoDetallePublico | null>(null);
   error = signal<string | null>(null);
   quantity = signal<number>(1);
+  selectedImageIndex = signal<number>(0);
+
+  private readonly placeholderImage = 'https://placehold.co/800x800/1E293B/38BDF8?text=SIN+IMAGEN';
+
+  readonly galleryImages = computed<string[]>(() => {
+    const p = this.product();
+    if (!p) {
+      return [];
+    }
+    const fromGallery = (p.imagenes ?? [])
+      .map((img) => img.url?.trim())
+      .filter((url): url is string => Boolean(url));
+    if (fromGallery.length > 0) {
+      return fromGallery.slice(0, 4);
+    }
+    return p.imagen_url?.trim() ? [p.imagen_url.trim()] : [];
+  });
+
+  readonly activeImageUrl = computed<string>(() => {
+    const images = this.galleryImages();
+    const index = this.selectedImageIndex();
+    return images[index] || images[0] || this.placeholderImage;
+  });
 
   readonly ArrowLeft = ArrowLeft;
+  readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
   readonly Truck = Truck;
   readonly ShieldCheck = ShieldCheck;
@@ -224,6 +288,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     this.error.set(null);
     this.product.set(null);
     this.quantity.set(1);
+    this.selectedImageIndex.set(0);
 
     this.productService.getProductoBySlug(slug).subscribe({
       next: (data) => {
@@ -247,7 +312,30 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
 
   onImageError(event: Event) {
     const img = event.target as HTMLImageElement;
-    img.src = 'https://placehold.co/800x800/1E293B/38BDF8?text=SIN+IMAGEN';
+    img.src = this.placeholderImage;
+  }
+
+  selectImage(index: number) {
+    const total = this.galleryImages().length;
+    if (index >= 0 && index < total) {
+      this.selectedImageIndex.set(index);
+    }
+  }
+
+  previousImage() {
+    const total = this.galleryImages().length;
+    if (total <= 1) {
+      return;
+    }
+    this.selectedImageIndex.update((idx) => (idx - 1 + total) % total);
+  }
+
+  nextImage() {
+    const total = this.galleryImages().length;
+    if (total <= 1) {
+      return;
+    }
+    this.selectedImageIndex.update((idx) => (idx + 1) % total);
   }
 
   increaseQuantity() {
