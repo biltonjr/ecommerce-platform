@@ -116,6 +116,19 @@ CREATE TABLE productos_especificaciones (
 );
 
 -- ========================================
+-- IMAGENES DE PRODUCTOS (HASTA 4 RANURAS)
+-- ========================================
+CREATE TABLE productos_imagenes (
+    id SERIAL PRIMARY KEY,
+    producto_id INT NOT NULL REFERENCES productos(id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    orden SMALLINT NOT NULL DEFAULT 0 CHECK (orden >= 0 AND orden < 4),
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_producto_imagen_orden UNIQUE (producto_id, orden),
+    CONSTRAINT check_producto_imagen_url_no_vacia CHECK (btrim(url) <> '')
+);
+
+-- ========================================
 -- DIRECCIONES
 -- ========================================
 CREATE TABLE direcciones (
@@ -427,6 +440,8 @@ CREATE INDEX idx_cupones_codigo ON cupones_descuento USING btree (lower(codigo))
 CREATE INDEX idx_cupones_usado ON cupones_descuento(usado);
 CREATE INDEX idx_cupones_fecha_expiracion ON cupones_descuento(fecha_expiracion);
 
+CREATE INDEX idx_productos_imagenes_producto_id ON productos_imagenes(producto_id);
+
 -- ========================================
 -- DATOS INICIALES (SEMILLA)
 -- ========================================
@@ -494,6 +509,13 @@ INSERT INTO productos_especificaciones (producto_id, clave, valor) VALUES
 ((SELECT id FROM productos WHERE sku='BOS-QC-ULTRA'), 'Cancelación de ruido', 'Activa adaptativa'),
 ((SELECT id FROM productos WHERE sku='DEL-XPS-15'), 'Gráficos', 'NVIDIA RTX 4070')
 ON CONFLICT (producto_id, clave) DO NOTHING;
+
+-- Insertar Imágenes principales en galería (ranura 0)
+INSERT INTO productos_imagenes (producto_id, url, orden)
+SELECT id, btrim(imagen_url), 0
+FROM productos
+WHERE imagen_url IS NOT NULL AND btrim(imagen_url) <> ''
+ON CONFLICT (producto_id, orden) DO NOTHING;
 
 -- Insertar Movimientos de Inventario (Entrada inicial)
 INSERT INTO movimientos_inventario (producto_id, tipo, cantidad, stock_fisico_anterior, stock_fisico_nuevo, stock_reservado_anterior, stock_reservado_nuevo, motivo)
