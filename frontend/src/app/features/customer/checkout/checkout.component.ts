@@ -64,7 +64,7 @@ type PaymentStage = 'idle' | 'authorizing' | 'capturing' | 'success' | 'error';
         </div>
         <div class="mt-6 rounded-2xl border border-white/10 bg-black/15 p-4 text-sm text-emerald-50/80">{{ pedido.pago?.resumen || 'La transacción fue capturada correctamente por Stripe Checkout.' }}</div>
         <div class="mt-8 flex flex-col sm:flex-row gap-4">
-          <app-button variant="primary" routerLink="/">Volver al catálogo</app-button>
+          <app-button variant="primary" routerLink="/catalogo">Volver al catálogo</app-button>
           <app-button variant="secondary" routerLink="/mi-perfil">Ver mi pedido</app-button>
         </div>
       </section>
@@ -238,7 +238,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
 
     if (this.cartService.items().length === 0) {
-      this.router.navigate(['/']);
+      this.router.navigate(['/catalogo']);
       return;
     }
     this.cargarDirecciones();

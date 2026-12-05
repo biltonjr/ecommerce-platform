@@ -28,8 +28,8 @@ import {
       <!-- Hero / Header de Catálogo -->
       <div class="mb-10 border-b border-border-subtle pb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div class="max-w-2xl">
-          <h1 class="text-4xl font-bold text-text-primary tracking-tight mb-2">Nuevos Arribos</h1>
-          <p class="text-text-secondary max-w-2xl">Descubre la última tecnología de vanguardia, diseñada para el máximo rendimiento y un estilo impecable.</p>
+          <h1 class="text-4xl font-bold text-text-primary tracking-tight mb-2">{{ catalogHeading() }}</h1>
+          <p class="text-text-secondary max-w-2xl">{{ catalogSubheading() }}</p>
         </div>
 
         <div class="w-full lg:w-auto flex flex-col sm:flex-row gap-3 sm:items-center">
@@ -493,6 +493,43 @@ export class CatalogComponent implements OnInit, OnDestroy {
 
   isBrandSelected(brandId: number): boolean {
     return this.filters().marcaId === brandId;
+  }
+
+  catalogHeading(): string {
+    const state = this.filters();
+    if (state.buscar) {
+      return `Resultados para "${state.buscar}"`;
+    }
+    const category = this.categorias().find((c) => c.id === state.categoriaId);
+    const brand = this.marcas().find((m) => m.id === state.marcaId);
+    if (state.enOferta && category) {
+      return `Ofertas en ${category.nombre}`;
+    }
+    if (state.enOferta) {
+      return 'Ofertas';
+    }
+    if (category && brand) {
+      return `${category.nombre} · ${brand.nombre}`;
+    }
+    if (category) {
+      return category.nombre;
+    }
+    if (brand) {
+      return brand.nombre;
+    }
+    return 'Catálogo';
+  }
+
+  catalogSubheading(): string {
+    const state = this.filters();
+    const category = this.categorias().find((c) => c.id === state.categoriaId);
+    if (state.enOferta) {
+      return 'Aprovecha descuentos activos por tiempo limitado en equipos seleccionados.';
+    }
+    if (category?.descripcion) {
+      return category.descripcion;
+    }
+    return 'Filtra por categoría, marca, rango de precio o promociones para encontrar tu equipo ideal.';
   }
 
   trackById(index: number, item: { id: number }) {

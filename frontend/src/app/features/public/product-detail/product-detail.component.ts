@@ -18,7 +18,7 @@ import { ToastService } from '../../../core/services/toast.service';
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <!-- Breadcrumbs -->
       <nav class="flex items-center text-sm text-text-secondary mb-10">
-        <a routerLink="/" class="hover:text-accent-primary transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex items-center gap-2">
+        <a routerLink="/catalogo" class="hover:text-accent-primary transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex items-center gap-2">
           <lucide-icon [img]="ArrowLeft" [size]="16"></lucide-icon> Catálogo
         </a>
         <lucide-icon [img]="ChevronRight" [size]="14" class="mx-2 opacity-50"></lucide-icon>
@@ -45,7 +45,7 @@ import { ToastService } from '../../../core/services/toast.service';
         </div>
         <h2 class="text-2xl font-bold text-text-primary mb-2">Producto no encontrado</h2>
         <p class="text-text-secondary mb-6">{{ error() }}</p>
-        <a routerLink="/">
+        <a routerLink="/catalogo">
           <app-button variant="secondary">Volver al catálogo</app-button>
         </a>
       </div>

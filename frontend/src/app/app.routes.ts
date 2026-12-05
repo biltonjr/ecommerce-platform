@@ -6,7 +6,10 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./features/public/layout/public-layout.component').then(m => m.PublicLayoutComponent),
     children: [
-      { path: '', loadComponent: () => import('./features/public/catalog/catalog.component').then(m => m.CatalogComponent) },
+      { path: '', loadComponent: () => import('./features/public/home/home.component').then(m => m.HomeComponent) },
+      { path: 'catalogo', loadComponent: () => import('./features/public/catalog/catalog.component').then(m => m.CatalogComponent) },
+      { path: 'categorias', loadComponent: () => import('./features/public/categories/categories.component').then(m => m.CategoriesComponent) },
+      { path: 'marcas', loadComponent: () => import('./features/public/brands/brands.component').then(m => m.BrandsComponent) },
       { path: 'producto/:slug', loadComponent: () => import('./features/public/product-detail/product-detail.component').then(m => m.ProductDetailComponent) },
       {
         path: 'mi-perfil',
